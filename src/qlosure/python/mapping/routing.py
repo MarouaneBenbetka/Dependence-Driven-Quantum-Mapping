@@ -1,10 +1,10 @@
-from src.qlosure.utils.circuit_utils import *
-from src.qlosure.mapping.heuristic import *
-from src.qlosure.utils.isl_data_loader import *
-from src.qlosure.utils.isl_to_python import *
-from src.qlosure.utils.python_to_isl import *
-from src.qlosure.graph.graph import *
-from src.qlosure.mapping.mapping import *
+from src.qlosure.python.utils.circuit_utils import *
+from src.qlosure.python.mapping.heuristic import *
+from src.qlosure.python.utils.isl_data_loader import *
+from src.qlosure.python.utils.isl_to_python import *
+from src.qlosure.python.utils.python_to_isl import *
+from src.qlosure.python.graph.graph import *
+from src.qlosure.python.mapping.mapping import *
 
 import islpy as isl
 import random
@@ -48,7 +48,7 @@ class Qlosure():
         self.results = {}
         self.instruction_times = defaultdict(int)
 
-    def run(self, heuristic_method="Qlosure", enforce_read_after_read=True, transitive_reduction=True, initial_mapping_method="sabre", dag_mode="default", num_iter=1,param=5, verbose=0):
+    def run(self, heuristic_method="Qlosure", enforce_read_after_read=True, transitive_reduction=True, initial_mapping_method="sabre", dag_mode="default", num_iter=1, param=5, verbose=0):
         self.init_mapping(method=initial_mapping_method)
         self.results = {}
         min_swaps = float('inf')
@@ -96,8 +96,8 @@ class Qlosure():
             self.init_front_layer()
             self.qubit_depth = {q: 0 for q in range(self.num_qubits)}
             start = time()
-            swap_count = self.execute_sabre_algorithm(
-                heuristic_method,param, verbose)
+            swap_count = self.execute_algorithm(
+                heuristic_method, param, verbose)
             exec_time = time()-start
             if i % 2 == 0:
                 if swap_count < min_swaps:
@@ -106,7 +106,7 @@ class Qlosure():
                 elif swap_count == min_swaps:
                     min_depth = min(min_depth, self.get_circuit_depth())
 
-        return min_swaps, min_depth,exec_time
+        return min_swaps, min_depth, exec_time
 
     def init_mapping(self, method="trivial"):
         if method == "random":
@@ -135,7 +135,7 @@ class Qlosure():
             if len(self.dag_predecessors_full[gate]) == 0:
                 self.front_layer.add(gate)
 
-    def execute_sabre_algorithm(self, huristic_method,param, verbose):
+    def execute_algorithm(self, huristic_method, param, verbose):
         swap_count = 0
         total_gates = len(self.access)
         self.decay_parameter = [1 for _ in range(self.num_qubits)]
@@ -155,7 +155,7 @@ class Qlosure():
                 else:
 
                     local_swap_count = self.apply_heuristic(
-                        huristic_method,param, verbose=verbose)
+                        huristic_method, param, verbose=verbose)
 
                     swap_count += local_swap_count
 
@@ -192,7 +192,7 @@ class Qlosure():
             self.qubit_depth[phys_q2] = new_depth
 
             if self.with_circuit:
-                self.circuit.cx(min(q1,q2), max(q1,q2))
+                self.circuit.cx(min(q1, q2), max(q1, q2))
 
             return True
         return False
@@ -206,9 +206,10 @@ class Qlosure():
 
             self.front_layer.discard(gate)
 
-    def apply_heuristic(self, huristic_method,param, verbose=0):
-        if huristic_method not in ["decay",  "max_focus", "more_excuted", "Qlosure","dep_weighted","layer_adjusted","distance_only","fixed_extended_layer","with_depth","macro_gates"]:
-            raise ValueError(f"Invalid heuristic method provided {huristic_method}. ")
+    def apply_heuristic(self, huristic_method, param, verbose=0):
+        if huristic_method not in ["decay",  "max_focus", "more_excuted", "Qlosure", "dep_weighted", "layer_adjusted", "distance_only", "fixed_extended_layer", "with_depth", "macro_gates"]:
+            raise ValueError(
+                f"Invalid heuristic method provided {huristic_method}. ")
 
         if huristic_method == "decay":
             return self._apply_decay_heuristic()
@@ -221,19 +222,19 @@ class Qlosure():
 
         if huristic_method == "Qlosure":
             return self._apply_closure_score_heuristic(param)
-    
+
         if huristic_method == "dep_weighted":
             return self._apply_dep_weight_closure_heuristic(param)
-        
+
         if huristic_method == "layer_adjusted":
             return self._apply_layered_closure_heuristic(param)
-        
+
         if huristic_method == "distance_only":
             return self._apply_distance_closure_heuristic()
-        
+
         if huristic_method == "fixed_extended_layer":
             return self._apply_fixed_extended_layer_heuristic()
-        
+
         if huristic_method == "with_depth":
             return self._apply_with_depth_heuristic(param)
         if huristic_method == "macro_gates":
@@ -372,7 +373,7 @@ class Qlosure():
 
         return 1
 
-    def _apply_with_depth_heuristic(self,param):
+    def _apply_with_depth_heuristic(self, param):
 
         logical_qubits = [
             q for gate in self.front_layer for q in self.access2q[gate]]
@@ -393,7 +394,7 @@ class Qlosure():
             )
 
             score = with_depth_poly_heuristic(self.front_layer, self.extended_layer, temp_mapping_dict,
-                                           self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate,self.qubit_depth)
+                                              self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate, self.qubit_depth)
             heuristic_score[swap_gate] = score
 
         best_swap_gate = find_min_score_swap_gate(heuristic_score)
@@ -413,7 +414,7 @@ class Qlosure():
 
         return 1
 
-    def _apply_macro_gates_heuristic(self,param):
+    def _apply_macro_gates_heuristic(self, param):
 
         logical_qubits = [
             q for gate in self.front_layer for q in self.access2q[gate]]
@@ -434,7 +435,7 @@ class Qlosure():
             )
 
             score = macro_gates_poly_heuristic(self.front_layer, self.extended_layer, temp_mapping_dict,
-                                           self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate,self.qubit_depth,self.macro_gates)
+                                               self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate, self.qubit_depth, self.macro_gates)
             heuristic_score[swap_gate] = score
 
         best_swap_gate = find_min_score_swap_gate(heuristic_score)
@@ -454,8 +455,7 @@ class Qlosure():
 
         return 1
 
-
-    def _apply_closure_score_heuristic(self,param):
+    def _apply_closure_score_heuristic(self, param):
 
         logical_qubits = [
             q for gate in self.front_layer for q in self.access2q[gate]]
@@ -497,8 +497,8 @@ class Qlosure():
         return 1
 
     def _apply_distance_closure_heuristic(self):
-        #print("dag : ",self.dag_dependencies_count)
-        #print("distance matrix : ",self.distance_matrix)
+        # print("dag : ",self.dag_dependencies_count)
+        # print("distance matrix : ",self.distance_matrix)
         logical_qubits = [
             q for gate in self.front_layer for q in self.access2q[gate]]
         physical_qubits = set(self.mapping_dict[q] for q in logical_qubits)
@@ -510,22 +510,22 @@ class Qlosure():
 
         candidate_swaps = generate_swap_candidates(
             physical_qubits, self.backend)
-        #print("swaps candidates", candidate_swaps)
+        # print("swaps candidates", candidate_swaps)
         heuristic_score = {}
         for swap_gate in candidate_swaps:
             temp_mapping_dict = swap_logical_physical_mappings(
                 self.mapping_dict, self.reverse_mapping_dict, swap_gate
             )
-            #print("for swap gate", swap_gate)
+            # print("for swap gate", swap_gate)
             score = distance_only_poly_heuristic(self.front_layer, self.extended_layer, temp_mapping_dict,
-                                           self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate)
+                                                 self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate)
             heuristic_score[swap_gate] = score
-            
-            #print("score", score)
+
+            # print("score", score)
 
         best_swap_gate = find_min_score_swap_gate(heuristic_score)
-        #print("best swap gate", best_swap_gate)
-        #print("------------------")
+        # print("best swap gate", best_swap_gate)
+        # print("------------------")
         if self.use_isl:
             self.isl_mapping = swap_logical_physical_isl_mapping(
                 self.isl_mapping, best_swap_gate)
@@ -541,11 +541,9 @@ class Qlosure():
 
         return 1
 
-
-
-    def _apply_dep_weight_closure_heuristic(self,param):
-        #print("dag : ",self.dag_dependencies_count)
-        #print("distance matrix : ",self.distance_matrix)
+    def _apply_dep_weight_closure_heuristic(self, param):
+        # print("dag : ",self.dag_dependencies_count)
+        # print("distance matrix : ",self.distance_matrix)
         logical_qubits = [
             q for gate in self.front_layer for q in self.access2q[gate]]
         physical_qubits = set(self.mapping_dict[q] for q in logical_qubits)
@@ -557,22 +555,22 @@ class Qlosure():
 
         candidate_swaps = generate_swap_candidates(
             physical_qubits, self.backend)
-        #print("swaps candidates", candidate_swaps)
+        # print("swaps candidates", candidate_swaps)
         heuristic_score = {}
         for swap_gate in candidate_swaps:
             temp_mapping_dict = swap_logical_physical_mappings(
                 self.mapping_dict, self.reverse_mapping_dict, swap_gate
             )
-            #print("for swap gate", swap_gate)
+            # print("for swap gate", swap_gate)
             score = dep_weight_poly_heuristic(self.front_layer, self.extended_layer, temp_mapping_dict,
-                                           self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate)
+                                              self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate)
             heuristic_score[swap_gate] = score
-            
-            #print("score", score)
+
+            # print("score", score)
 
         best_swap_gate = find_min_score_swap_gate(heuristic_score)
-        #print("best swap gate", best_swap_gate)
-        #print("------------------")
+        # print("best swap gate", best_swap_gate)
+        # print("------------------")
         if self.use_isl:
             self.isl_mapping = swap_logical_physical_isl_mapping(
                 self.isl_mapping, best_swap_gate)
@@ -588,10 +586,9 @@ class Qlosure():
 
         return 1
 
-
-    def _apply_layered_closure_heuristic(self,param):
-        #print("dag : ",self.dag_dependencies_count)
-        #print("distance matrix : ",self.distance_matrix)
+    def _apply_layered_closure_heuristic(self, param):
+        # print("dag : ",self.dag_dependencies_count)
+        # print("distance matrix : ",self.distance_matrix)
         logical_qubits = [
             q for gate in self.front_layer for q in self.access2q[gate]]
         physical_qubits = set(self.mapping_dict[q] for q in logical_qubits)
@@ -603,22 +600,22 @@ class Qlosure():
 
         candidate_swaps = generate_swap_candidates(
             physical_qubits, self.backend)
-        #print("swaps candidates", candidate_swaps)
+        # print("swaps candidates", candidate_swaps)
         heuristic_score = {}
         for swap_gate in candidate_swaps:
             temp_mapping_dict = swap_logical_physical_mappings(
                 self.mapping_dict, self.reverse_mapping_dict, swap_gate
             )
-            #print("for swap gate", swap_gate)
+            # print("for swap gate", swap_gate)
             score = layered_poly_closure_heuristic(self.front_layer, self.extended_layer, temp_mapping_dict,
-                                           self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate)
+                                                   self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate)
             heuristic_score[swap_gate] = score
-            
-            #print("score", score)
-        
+
+            # print("score", score)
+
         best_swap_gate = find_min_score_swap_gate(heuristic_score)
-        #print("best swap gate", best_swap_gate)
-        #print("------------------")
+        # print("best swap gate", best_swap_gate)
+        # print("------------------")
         if self.use_isl:
             self.isl_mapping = swap_logical_physical_isl_mapping(
                 self.isl_mapping, best_swap_gate)
@@ -633,11 +630,10 @@ class Qlosure():
         self.update_depth(best_swap_gate[0], best_swap_gate[1])
 
         return 1
-
 
     def _apply_fixed_extended_layer_heuristic(self):
-        #print("dag : ",self.dag_dependencies_count)
-        #print("distance matrix : ",self.distance_matrix)
+        # print("dag : ",self.dag_dependencies_count)
+        # print("distance matrix : ",self.distance_matrix)
         logical_qubits = [
             q for gate in self.front_layer for q in self.access2q[gate]]
         physical_qubits = set(self.mapping_dict[q] for q in logical_qubits)
@@ -648,22 +644,22 @@ class Qlosure():
 
         candidate_swaps = generate_swap_candidates(
             physical_qubits, self.backend)
-        #print("swaps candidates", candidate_swaps)
+        # print("swaps candidates", candidate_swaps)
         heuristic_score = {}
         for swap_gate in candidate_swaps:
             temp_mapping_dict = swap_logical_physical_mappings(
                 self.mapping_dict, self.reverse_mapping_dict, swap_gate
             )
-            #print("for swap gate", swap_gate)
+            # print("for swap gate", swap_gate)
             score = distance_only_poly_heuristic(self.front_layer, self.extended_layer, temp_mapping_dict,
-                                           self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate)
+                                                 self.distance_matrix, self.access2q, self.decay_parameter, self.dag_dependencies_count, extended_layer_index, swap_gate)
             heuristic_score[swap_gate] = score
-            
-            #print("score", score)
+
+            # print("score", score)
 
         best_swap_gate = find_min_score_swap_gate(heuristic_score)
-        #print("best swap gate", best_swap_gate)
-        #print("------------------")
+        # print("best swap gate", best_swap_gate)
+        # print("------------------")
         if self.use_isl:
             self.isl_mapping = swap_logical_physical_isl_mapping(
                 self.isl_mapping, best_swap_gate)
@@ -678,7 +674,6 @@ class Qlosure():
         self.update_depth(best_swap_gate[0], best_swap_gate[1])
 
         return 1
-
 
     def update_depth(self, q1, q2):
 

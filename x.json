@@ -1,0 +1,109 @@
+{
+	"20": {
+		"node_id": 20,
+		"qubits_accessed": [0],
+		"operation_type": "h",
+		"control_flow_blocks": null
+	},
+	"21": {
+		"node_id": 21,
+		"qubits_accessed": [0, 1],
+		"operation_type": "cx",
+		"control_flow_blocks": null
+	},
+	"22": {
+		"node_id": 22,
+		"qubits_accessed": [1, 2],
+		"operation_type": "cx",
+		"control_flow_blocks": null
+	},
+	"23": {
+		"node_id": 23,
+		"qubits_accessed": [3, 4],
+		"operation_type": "cx",
+		"control_flow_blocks": null
+	},
+	"24": {
+		"node_id": 24,
+		"qubits_accessed": [2, 4],
+		"operation_type": "cx",
+		"control_flow_blocks": null
+	},
+	"25": {
+		"node_id": 25,
+		"qubits_accessed": [0],
+		"operation_type": "measure",
+		"control_flow_blocks": null
+	},
+	"26": {
+		"node_id": 26,
+		"qubits_accessed": [1],
+		"operation_type": "measure",
+		"control_flow_blocks": null
+	},
+	"27": {
+		"node_id": 27,
+		"qubits_accessed": [3],
+		"operation_type": "for_loop",
+		"control_flow_blocks": [
+			{
+				"nodes": [20],
+				"successors": {
+					"20": []
+				},
+				"predecessors": {
+					"20": []
+				},
+				"node_data": {
+					"20": {
+						"node_id": 20,
+						"qubits_accessed": [3],
+						"operation_type": "if_else",
+						"control_flow_blocks": [
+							{
+								"nodes": [10],
+								"successors": {
+									"10": []
+								},
+								"predecessors": {
+									"10": []
+								},
+								"node_data": {
+									"10": {
+										"node_id": 10,
+										"qubits_accessed": [3],
+										"operation_type": "x",
+										"control_flow_blocks": null
+									}
+								}
+							},
+							{
+								"nodes": [10],
+								"successors": {
+									"10": []
+								},
+								"predecessors": {
+									"10": []
+								},
+								"node_data": {
+									"10": {
+										"node_id": 10,
+										"qubits_accessed": [3],
+										"operation_type": "z",
+										"control_flow_blocks": null
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		]
+	},
+	"28": {
+		"node_id": 28,
+		"qubits_accessed": [3],
+		"operation_type": "measure",
+		"control_flow_blocks": null
+	}
+}

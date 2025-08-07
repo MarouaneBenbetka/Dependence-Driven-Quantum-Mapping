@@ -1,9 +1,10 @@
-from src.qlosure.utils.python_to_isl import list_to_isl_set
+from src.qlosure.python.utils.python_to_isl import list_to_isl_set
 from collections import deque
 import random
 import time
 import math
 from collections import defaultdict
+
 
 def paths_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix, access, swaps):
 
@@ -68,8 +69,8 @@ def closure_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
         deps = deps_count[g]
-        #print(f"     for {g} , dep : {deps},Qops {Q1,Q2}, dist :{distance_matrix[Q1][Q2]}")
-        f_distance +=  (deps+1) * distance_matrix[Q1][Q2]
+        # print(f"     for {g} , dep : {deps},Qops {Q1,Q2}, dist :{distance_matrix[Q1][Q2]}")
+        f_distance += (deps+1) * distance_matrix[Q1][Q2]
     f_norm = f_distance / len(front_layer) if front_layer else 0
 
     # 3) bucket extended_layer by layer
@@ -80,13 +81,13 @@ def closure_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
         deps = deps_count[g]
-        #print(f"     for {g} , dep : {deps},Qops {Q1,Q2}, dist :{distance_matrix[Q1][Q2]}, index {idx}")
-        weight = (deps+1) * distance_matrix[Q1][Q2] 
+        # print(f"     for {g} , dep : {deps},Qops {Q1,Q2}, dist :{distance_matrix[Q1][Q2]}, index {idx}")
+        weight = (deps+1) * distance_matrix[Q1][Q2]
         layer_sums[idx] += weight
-        #print("layer_sums :",layer_sums)
+        # print("layer_sums :",layer_sums)
         layer_counts[idx] += 1
-    #print("f nor :",f_norm)
-    
+    # print("f nor :",f_norm)
+
     # 4) normalize each bucket, then average
     if layer_counts:
         layer_decay = {i: i for i in layer_counts}
@@ -97,11 +98,9 @@ def closure_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix
     else:
         e_norm = 0
     # 5) final heuristic
-    
-    
-    H = max_decay *(f_norm + W * e_norm)
-    return H
 
+    H = max_decay * (f_norm + W * e_norm)
+    return H
 
 
 def closure_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix, access, decay_parameter, deps_count, extended_layer_index, gate):
@@ -113,7 +112,7 @@ def closure_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
         deps = deps_count[g]
-        f_distance +=  (deps+1) * distance_matrix[Q1][Q2]
+        f_distance += (deps+1) * distance_matrix[Q1][Q2]
     f_norm = f_distance / len(front_layer) if front_layer else 0
 
     layer_sums = defaultdict(float)
@@ -123,11 +122,10 @@ def closure_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
         deps = deps_count[g]
-        weight = (deps+1) * distance_matrix[Q1][Q2] 
+        weight = (deps+1) * distance_matrix[Q1][Q2]
         layer_sums[idx] += weight
         layer_counts[idx] += 1
 
-    
     if layer_counts:
         layer_decay = {i: i for i in layer_counts}
         e_norm = sum(
@@ -136,26 +134,23 @@ def closure_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix
         )
     else:
         e_norm = 0
-    
-    
-    H = max_decay *(f_norm + e_norm)
+
+    H = max_decay * (f_norm + e_norm)
     return H
 
 
-
-
-def with_depth_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix, access, decay_parameter, deps_count, extended_layer_index, gate,qubits_depth):
+def with_depth_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix, access, decay_parameter, deps_count, extended_layer_index, gate, qubits_depth):
     λ = 0.25
     max_decay = max(decay_parameter[gate[0]],
                     decay_parameter[gate[1]])
 
-    max_depth = max(qubits_depth[gate[0]],qubits_depth[gate[1]])
+    max_depth = max(qubits_depth[gate[0]], qubits_depth[gate[1]])
     f_distance = 0
     for g in front_layer:
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
         deps = deps_count[g]
-        f_distance +=  (deps+1) * distance_matrix[Q1][Q2]
+        f_distance += (deps+1) * distance_matrix[Q1][Q2]
     f_norm = f_distance / len(front_layer) if front_layer else 0
 
     layer_sums = defaultdict(float)
@@ -165,10 +160,10 @@ def with_depth_poly_heuristic(front_layer, extended_layer, mapping, distance_mat
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
         deps = deps_count[g]
-        weight = (deps+1) * distance_matrix[Q1][Q2] 
+        weight = (deps+1) * distance_matrix[Q1][Q2]
         layer_sums[idx] += weight
         layer_counts[idx] += 1
-    
+
     if layer_counts:
         layer_decay = {i: i for i in layer_counts}
         e_norm = sum(
@@ -177,24 +172,22 @@ def with_depth_poly_heuristic(front_layer, extended_layer, mapping, distance_mat
         )
     else:
         e_norm = 0
-    
-    
-    swap_score  = max_decay * (f_norm + e_norm)
+
+    swap_score = max_decay * (f_norm + e_norm)
     depth_score = max_decay * max_depth
 
     H = (1-λ)*swap_score + λ*depth_score
     return H
 
 
-
-def macro_gates_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix, access, decay_parameter, deps_count, extended_layer_index, gate,qubits_depth,macro_gates):
+def macro_gates_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix, access, decay_parameter, deps_count, extended_layer_index, gate, qubits_depth, macro_gates):
     λ = 0.25
     max_decay = max(decay_parameter[gate[0]],
                     decay_parameter[gate[1]])
 
-    max_depth = max(qubits_depth[gate[0]],qubits_depth[gate[1]])
-    
-    macro_g = macro_gates.get(gate) 
+    max_depth = max(qubits_depth[gate[0]], qubits_depth[gate[1]])
+
+    macro_g = macro_gates.get(gate)
     f_distance = 0
     for g in front_layer:
         q1, q2 = access[g]
@@ -221,7 +214,7 @@ def macro_gates_poly_heuristic(front_layer, extended_layer, mapping, distance_ma
             weight = (deps+1) * distance_matrix[Q1][Q2] / 1.5
         layer_sums[idx] += weight
         layer_counts[idx] += 1
-    
+
     if layer_counts:
         layer_decay = {i: i for i in layer_counts}
         e_norm = sum(
@@ -230,15 +223,13 @@ def macro_gates_poly_heuristic(front_layer, extended_layer, mapping, distance_ma
         )
     else:
         e_norm = 0
-    
-    
-    swap_score  = max_decay * (f_norm + e_norm)
+
+    swap_score = max_decay * (f_norm + e_norm)
     depth_score = max_decay * max_depth
 
     H = (1-λ)*swap_score + λ*depth_score
 
     return H
-
 
 
 def fixed_extended_layer_heuristic(front_layer, extended_layer, mapping, distance_matrix, access, decay_parameter, deps_count, extended_layer_index, gate):
@@ -254,20 +245,19 @@ def fixed_extended_layer_heuristic(front_layer, extended_layer, mapping, distanc
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
 
-        f_distance +=  distance_matrix[Q1][Q2]
+        f_distance += distance_matrix[Q1][Q2]
 
     e_distance = 0
     for g in extended_layer:
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
-        
-        e_distance +=  distance_matrix[Q1][Q2]
+
+        e_distance += distance_matrix[Q1][Q2]
 
     H = max_decay * (f_distance / front_layer_size + W *
                      ((e_distance / extended_layer_size) if extended_layer_size else 0))
 
     return H
-
 
 
 def distance_only_poly_heuristic(front_layer, extended_layer, mapping, distance_matrix, access, decay_parameter, deps_count, extended_layer_index, gate):
@@ -283,14 +273,14 @@ def distance_only_poly_heuristic(front_layer, extended_layer, mapping, distance_
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
 
-        f_distance +=  distance_matrix[Q1][Q2]
+        f_distance += distance_matrix[Q1][Q2]
 
     e_distance = 0
     for g in extended_layer:
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
-        
-        e_distance +=  distance_matrix[Q1][Q2]
+
+        e_distance += distance_matrix[Q1][Q2]
 
     H = max_decay * (f_distance / front_layer_size + W *
                      ((e_distance / extended_layer_size) if extended_layer_size else 0))
@@ -322,17 +312,18 @@ def dep_weight_poly_heuristic(front_layer, extended_layer, mapping, distance_mat
 
         deps = deps_count[g]
         e_distance += (deps+1) * \
-            distance_matrix[Q1][Q2] 
+            distance_matrix[Q1][Q2]
 
     H = max_decay * (f_distance / front_layer_size + W *
                      ((e_distance / extended_layer_size) if extended_layer_size else 0))
 
     return H
 
+
 def layered_poly_closure_heuristic(front_layer, extended_layer,
-                              mapping, distance_matrix, access,
-                              decay_parameter, deps_count,
-                              extended_layer_index, gate):
+                                   mapping, distance_matrix, access,
+                                   decay_parameter, deps_count,
+                                   extended_layer_index, gate):
     W = 1
     # 1) max decay
     max_decay = max(decay_parameter[gate[0]],
@@ -344,8 +335,8 @@ def layered_poly_closure_heuristic(front_layer, extended_layer,
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
         deps = deps_count[g]
-        #print(f"     for {g} , dep : {deps},Qops {Q1,Q2}, dist :{distance_matrix[Q1][Q2]}")
-        f_distance +=  distance_matrix[Q1][Q2]
+        # print(f"     for {g} , dep : {deps},Qops {Q1,Q2}, dist :{distance_matrix[Q1][Q2]}")
+        f_distance += distance_matrix[Q1][Q2]
     f_norm = f_distance / len(front_layer) if front_layer else 0
 
     # 3) bucket extended_layer by layer
@@ -356,13 +347,13 @@ def layered_poly_closure_heuristic(front_layer, extended_layer,
         q1, q2 = access[g]
         Q1, Q2 = mapping[q1], mapping[q2]
         deps = deps_count[g]
-        #print(f"     for {g} , dep : {deps},Qops {Q1,Q2}, dist :{distance_matrix[Q1][Q2]}, index {idx}")
-        weight =  distance_matrix[Q1][Q2] 
+        # print(f"     for {g} , dep : {deps},Qops {Q1,Q2}, dist :{distance_matrix[Q1][Q2]}, index {idx}")
+        weight = distance_matrix[Q1][Q2]
         layer_sums[idx] += weight
-        #print("layer_sums :",layer_sums)
+        # print("layer_sums :",layer_sums)
         layer_counts[idx] += 1
-    #print("f nor :",f_norm)
-    
+    # print("f nor :",f_norm)
+
     # 4) normalize each bucket, then average
     if layer_counts:
         layer_decay = {i: i for i in layer_counts}
@@ -373,13 +364,11 @@ def layered_poly_closure_heuristic(front_layer, extended_layer,
     else:
         e_norm = 0
     # 5) final heuristic
-    
-    
-    H = max_decay *(f_norm + W * e_norm)
+
+    H = max_decay * (f_norm + W * e_norm)
     return H
-    
-    
-    
+
+
 def create_extended_successor_set(front_points, dag, access, extended_set_size=40):
     extended_set_size = extended_set_size * 5
 
