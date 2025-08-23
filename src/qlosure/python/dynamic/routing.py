@@ -29,7 +29,7 @@ class Qlosure():
         self.results = {}
         self.node_data = None
 
-    def run(self, dag, dag2q, heuristic_method="Qlosure", initial_mapping_method="trivial", initial_mapping=None, num_iter=1, param=5, verbose=1):
+    def run(self, dag, dag2q, heuristic_method="Qlosure", initial_mapping_method="trivial", initial_mapping=None, num_iter=1, param=5, verbose=0):
 
         self.init_mapping(method=initial_mapping_method,
                           initial_mapping=initial_mapping)
@@ -137,10 +137,11 @@ class Qlosure():
 
                     self.decay_parameter = [1 for _ in range(self.num_qubits)]
                     pbar.update(len(ready_to_execute_gates))
+                    print(ready_to_execute_gates)
                 elif len(self.front_layer) == 1 and self.node_data[list(self.front_layer)[0]]['is_control_flow']:
 
                     node_id = list(self.front_layer)[0]
-
+                    print(self.node_data[node_id])
                     operation = self.node_data[node_id]['operation_type']
                     if operation == "for_loop":
                         # handle for loop
@@ -149,7 +150,8 @@ class Qlosure():
 
                     elif operation == "if_else":
                         # handle if-else
-                        pass
+                        local_swap_count, local_depth = self.handle_if_else(
+                            node_id, self.dag, self.dag2q)
                 else:
 
                     local_swap_count = self.apply_heuristic(
@@ -287,22 +289,24 @@ class Qlosure():
         return max(self.qubit_depth.values())
 
     def handle_for_loop(self, loop_node_id, dag, dag2q):
-
+        print(f"Handling for loop node: {loop_node_id}")
         loop_dag = copy.deepcopy(
             dag['node_data'][loop_node_id]["control_flow_blocks"][0])
 
         loop_dag2q = extract_multi_qubit_dag(loop_dag)
 
-        # for each leaf node in the loop_dag, we need to attach it with the successors node of loop_node_id
-        leafs = deque()
-        for leaf_node in loop_dag2q['nodes']:
-            if len(loop_dag2q['successors'][leaf_node]) == 0:
-                # attach it to the successors of loop_node_id
-                for succ in dag2q['successors'][loop_node_id]:
-                    loop_dag2q['successors'][leaf_node].add(succ)
-                    loop_dag2q['predecessors'][succ].add(leaf_node)
+        # # for each leaf node in the loop_dag, we need to attach it with the successors node of loop_node_id
+        # leafs = deque()
+        # for leaf_node in loop_dag2q['nodes']:
+        #     if len(loop_dag2q['successors'][leaf_node]) == 0:
+        #         # attach it to the successors of loop_node_id
+        #         for succ in dag2q['successors'][loop_node_id]:
+        #             print(
+        #                 f"Attaching leaf node {leaf_node} to successor {succ}")
+        #             loop_dag2q['successors'][leaf_node].add(succ)
+        #             loop_dag2q['predecessors'][succ].add(leaf_node)
 
-                leafs.append(leaf_node)
+        #         leafs.append(leaf_node)
 
         loop_dag2q['node_data'] = loop_dag2q['node_data'] | dag2q['node_data']
         loop_dag['node_data'] = loop_dag['node_data'] | dag['node_data']
@@ -319,13 +323,18 @@ class Qlosure():
             target_mapping=self.mapping_dict,
             verbose=False
         )
-        print(f"Before loop swaps: {before_loop_swaps}")
+        print(f">Before Entering the loop swaps: {before_loop_swaps}")
+        for swap in before_loop_swaps:
+            self.circuit.swap(
+                self.reverse_mapping_dict[swap[0]],
+                self.reverse_mapping_dict[swap[1]]
+            )
 
         qlosure2 = Qlosure(self.backend_config, with_circuit=self.with_circuit)
         swap_count, depth, good_initial_mapping = qlosure2.run(loop_dag, loop_dag2q, heuristic_method="Qlosure",
                                                                initial_mapping_method="custom", initial_mapping=good_initial_mapping)
 
-        print(f"Inner loop swaps: {qlosure2.swap_history}")
+        print(f">>>Inner loop swaps: {qlosure2.swap_history}")
 
         _, after_loop_swaps = solve_token_swapping(
             coupling_edges=self.backend_connections,
@@ -334,7 +343,7 @@ class Qlosure():
             verbose=False
         )
 
-        print(f"After loop swaps: {after_loop_swaps}")
+        print(f">After leaving the loop swaps: {after_loop_swaps}")
 
         self.update_front_layer([loop_node_id])
 
@@ -342,6 +351,81 @@ class Qlosure():
             for_body = qlosure2.circuit
             iterations = 100
 
+            for swap in after_loop_swaps:
+                for_body.swap(swap[0], swap[1])
+
             self.circuit.for_loop(
                 range(iterations), None, for_body, self.circuit.qubits, self.circuit.clbits)
+
         return swap_count, depth
+
+    def handle_if_else(self, if_else_node_id, dag, dag2q):
+        print(f"Handling if-else node: {if_else_node_id}")
+        blocks = dag['node_data'][if_else_node_id]["control_flow_blocks"]
+
+        initial_mapping = copy.deepcopy(self.mapping_dict)
+        mapping_possibilities = {-1: initial_mapping}
+
+        for block_idx, block in enumerate(blocks):
+
+            dag_block = copy.deepcopy(block)
+            dag_block2q = extract_multi_qubit_dag(dag_block)
+
+            # for leaf_node in dag_block2q['nodes']:
+            #     if len(dag_block2q['successors'][leaf_node]) == 0:
+            #         # attach it to the successors of if_else_node_id
+            #         for succ in dag2q['successors'][if_else_node_id]:
+            #             dag_block2q['successors'][leaf_node].add(succ)
+            #             dag_block2q['predecessors'][succ].add(leaf_node)
+
+            dag_block2q['node_data'] = dag_block2q['node_data'] | dag2q['node_data']
+            dag_block['node_data'] = dag_block['node_data'] | dag['node_data']
+
+            qlosure = Qlosure(self.backend_config,
+                              with_circuit=self.with_circuit)
+            swap_count, depth, good_initial_mapping = qlosure.run(
+                dag_block, dag_block2q, heuristic_method="Qlosure",
+                initial_mapping_method="custom", initial_mapping=initial_mapping)
+
+            mapping_possibilities[block_idx] = qlosure.mapping_dict
+
+        self.update_front_layer([if_else_node_id])
+
+        logical_qubits = [
+            q for gate in self.front_layer for q in self.node_data[gate]['qubits_accessed'] if len(self.node_data[gate]['qubits_accessed']) == 2]
+        physical_qubits = set(self.mapping_dict[q] for q in logical_qubits)
+
+        extended_layer, extended_layer_index = create_leveled_extended_successor_set(
+            self.front_layer, self.dag_successors2q, len(
+                physical_qubits)*5
+        )
+
+        mapping_scores = {}
+        for block_idx, mapping in mapping_possibilities.items():
+
+            mapping_scores[block_idx] = evaluate_mapping_quality(self.front_layer, extended_layer, mapping, self.distance_matrix,
+                                                                 self.node_data, self.decay_parameter, self.dag_dependencies_count, extended_layer_index)
+
+        print("Mapping scores:", mapping_scores)
+        best_block_idx = min(mapping_scores, key=mapping_scores.get)
+
+        best_mapping = mapping_possibilities[best_block_idx]
+        print(f"{len(mapping_possibilities)} mapping possibilities found.")
+        print(f"Best mapping found is {best_block_idx}")
+        swaps_sequences_for_each_possibility = {}
+        for block_idx, mapping in mapping_possibilities.items():
+            if block_idx == best_block_idx:
+                swaps_sequences_for_each_possibility[block_idx] = []
+                continue
+
+            _, swaps = solve_token_swapping(
+                coupling_edges=self.backend_connections,
+                initial_mapping=mapping,
+                target_mapping=best_mapping,
+                verbose=False
+            )
+            print(f"Swaps for block {block_idx}: {swaps}")
+
+            swaps_sequences_for_each_possibility[block_idx] = swaps
+
+        return 0, 0

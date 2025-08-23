@@ -23,6 +23,10 @@ def solve_token_swapping(coupling_edges,
                          target_mapping,           # {logical → physical}
                          verbose=False):
 
+    # check if initial == target
+    if initial_mapping == target_mapping:
+        return [], []
+
     coupling_edges, initial_mapping, target_mapping, longest_path_length = relax_problem(
         coupling_edges, initial_mapping, target_mapping)
 

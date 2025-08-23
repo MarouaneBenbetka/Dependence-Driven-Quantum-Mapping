@@ -5,7 +5,7 @@ from qiskit.circuit.controlflow import condition_resources, node_resources
 from qiskit.converters import circuit_to_dag
 from qiskit.circuit import SwitchCaseOp, Clbit, ClassicalRegister
 
-from qiskit.dagcircuit.dagcircuit import DAGOpNode
+from qiskit.dagcircuit.dagnode import DAGOpNode
 from qiskit.circuit.controlflow import ControlFlowOp
 from qiskit.converters import circuit_to_dag
 

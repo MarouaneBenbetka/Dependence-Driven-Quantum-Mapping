@@ -15,7 +15,6 @@ target_mapping[10] = 1
 schedule, swaps = solve_token_swapping(coupling_edges=edges,
                                        initial_mapping=initial_mapping,
                                        target_mapping=target_mapping,
-                                       max_depth=10,
                                        verbose=True)
 
 
